@@ -7,3 +7,4 @@ hotspot-fix.txt
 .DS_Store
 *.pcap
 __pycache__/
+hotspot_fix.h

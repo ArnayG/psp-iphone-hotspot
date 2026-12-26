@@ -25,14 +25,16 @@ app turns it on until the PSP restarts.
 |---|---|
 | Tested | One PSP-3000, firmware 6.61, ARK-5, with an iPhone 18 Pro |
 | Not tested | Other PSP models, other iPhones, other custom firmware |
-| Lasts | Until the PSP restarts, or you start or quit a game or app |
+| Lasts | The app: until you start or quit a game. The plugin: applied again at every launch |
 
-**This is a proof of concept.** It connects inside this app. It does not yet fix
-the connection for other games, because launching one reloads the original Wi-Fi
-firmware. That needs a plugin; see [Using the fix elsewhere](#using-the-fix-elsewhere).
+There are two parts:
 
-The hardware test used an earlier build with the same patch code. This public
-version has some unrelated features removed, and has not itself been run on a PSP.
+- **The app** connects and shows what went wrong. The fix is confirmed on hardware.
+- **The plugin** applies the fix automatically in every game. It is new and **has not
+  run on a real PSP yet**. Its compiled code passes a test in a MIPS emulator against
+  Sony's 6.61 driver and chip firmware.
+
+The v0.1 download has only the app. To try the plugin, build from source.
 
 ## Use it
 
@@ -47,6 +49,10 @@ You need custom firmware with WPA2 support, such as ARK.
 4. Open **iPhone Hotspot Fix** on the PSP. When asked, slide the WLAN switch
    off, then on.
 5. Check that it says **iPhone hotspot fix: ON**, choose the hotspot, and press X.
+
+6. In a build from source, press **Square** to install the plugin. It starts with the
+   next game or app, and you no longer need the WLAN switch. Press Square again to
+   remove it.
 
 Results are saved in `hotspot-fix.txt` next to the app. It contains no network
 names, addresses or passwords.
@@ -92,16 +98,30 @@ writes only to RAM, never to flash, so a full restart undoes it.
 The `03g`, `04g`, `07g` and `09g` firmware files in the 6.61 update contain
 identical chip firmware. The `01g` and `02g` files were not examined.
 
-## Using the fix elsewhere
+## The plugin
 
-A kernel plugin could apply the same two writes each time a game starts, before
-Wi-Fi powers up. `enableG()` in [`main.c`](main.c) has everything it needs. If the
-chip is already running, it has to be restarted afterwards. This has not been
-built or tested yet. Contributions and test reports are welcome.
+[`plugin/`](plugin) is a kernel plugin for ARK. The app installs it for you. To do it
+by hand, put `hotspot_fix.prx` in `ms0:/SEPLUGINS/` and add this to `PLUGINS.TXT`:
+
+```
+always, ms0:/SEPLUGINS/hotspot_fix.prx, on
+```
+
+At each launch it checks the firmware, makes the two changes, then restarts the
+Wi-Fi chip. The restart takes about 3 seconds, because the chip has usually loaded
+the original firmware before plugins start. It calls the driver's own WLAN switch
+handler, so this is the same as moving the switch by hand.
+
+Its last result is in `ms0:/SEPLUGINS/hotspot_fix.txt`. If something won't start,
+hold **START** while it launches and ARK skips all plugins.
+
+Want your PSP to use the iPhone's GPS too? See
+[psp-iphone-gps](https://github.com/ArnayG/psp-iphone-gps).
 
 ## Build
 
-With [PSPDEV](https://pspdev.github.io/) installed:
+With [PSPDEV](https://pspdev.github.io/) installed, this builds the plugin and the
+app that contains it:
 
 ```
 make

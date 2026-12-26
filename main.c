@@ -55,7 +55,9 @@ static const char *meaning(unsigned e){
 // changes "load the flag" to "flag = 1" and corrects that block's CRC. The
 // driver copies the firmware from this memory whenever Wi-Fi powers up.
 // Nothing in flash is touched, and a restart of the PSP undoes it.
-enum {IMAGE=0x9b8,CODE=0x2090,CRC=0x2274};
+// Returns 2 when the plugin has already done this and restarted Wi-Fi.
+#include "plugin/patch.h"
+#include "install.h"
 static int enableG(void){
  SceModule m;memset(&m,0,sizeof m);
  int found=kuKernelFindModuleByName("sceWlanFirmVoyager_driver",&m);
@@ -63,7 +65,7 @@ static int enableG(void){
  char *base=(char *)m.text_addr;
  uint start=kuKernelPeekw(base+IMAGE),address=kuKernelPeekw(base+IMAGE+4);
  uint code=kuKernelPeekw(base+CODE),crc=kuKernelPeekw(base+CRC);
- if(start==1&&address==0xC0000000&&code==0x200149E5&&crc==0xA627FFF2){note("802.11g patch: already on");return 1;}
+ if(start==1&&address==0xC0000000&&code==0x200149E5&&crc==0xA627FFF2){note("802.11g patch: already on");return 2;}
  if(start!=1||address!=0xC0000000||code!=0x780049E5||crc!=0x77CDBB11){
   note("802.11g patch: different firmware, not changed. %08X %08X %08X %08X",start,address,code,crc);return 0;
  }
@@ -80,6 +82,12 @@ static void restartWifi(void){
  print("\n Good. Now slide it back ON.\n");
  sceKernelDelayThread(1000000);
  while(!quit&&!sceWlanGetSwitchState())sceKernelDelayThread(50000);
+ sceKernelDelayThread(1500000);
+}
+// With the plugin, Wi-Fi restarts by itself just after an app opens.
+static void waitForWifi(void){
+ pspDebugScreenClear();print("\n Getting Wi-Fi ready...\n");
+ for(int i=0;i<80&&!quit&&!(sceWlanGetSwitchState()&&sceWlanDevIsPowerOn());i++)sceKernelDelayThread(100000);
  sceKernelDelayThread(1500000);
 }
 static void event(int from,int to,int what,int error,void *arg){
@@ -132,6 +140,7 @@ static void check(int slot,const char *name){
  print(" Each try can take up to 45 seconds.\n\n");
  int ok=attempt("333 MHz",slot,333);
  if(!ok&&!quit)ok=attempt("222 MHz",slot,222);
+ if(!ok&&!quit)ok=attempt("Third try",slot,333);
  print(ok?"\n It works.\n":"\n Still failing. See hotspot-fix.txt next to this app.\n");
  print("\n O: disconnect and go back   HOME: quit\n");
  while(!quit&&!(pressed()&PSP_CTRL_CIRCLE))sceKernelDelayThread(16000);
@@ -142,9 +151,10 @@ int main(void){
  if(t>=0)sceKernelStartThread(t,0,NULL);
  pspDebugScreenInit();
  sceCtrlSetSamplingMode(PSP_CTRL_MODE_DIGITAL);
- note("Hotspot Fix 1, firmware %08X",sceKernelDevkitVersion());
+ note("Hotspot Fix 2, firmware %08X",sceKernelDevkitVersion());
  int patched=enableG();
- if(patched)restartWifi();
+ if(patched==2)waitForWifi();else if(patched)restartWifi();
+ int installed=pluginInstalled();
  int a=sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON),b=sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
  int c=sceNetInit(128*1024,42,4*1024,42,4*1024),d=sceNetInetInit(),e=sceNetApctlInit(0x8000,48);
  if(a<0||b<0||c<0||d<0||e<0)note("Network start: %08X %08X %08X %08X %08X",a,b,c,d,e);
@@ -162,11 +172,16 @@ int main(void){
    print("\n PSP IPHONE HOTSPOT FIX\n\n iPhone hotspot fix: %s\n\n Turn on the WLAN switch. For a hotspot, keep the iPhone's\n Personal Hotspot screen open.\n\n",patched?"ON":"NOT AVAILABLE");
    if(!n)print(" No saved connections. Make one in Network Settings first.\n");
    for(int i=0;i<n;i++)print(" %c %s   %s\n",i==sel?'>':' ',names[i],typeName(number(slots[i],PSP_NETPARAM_SECURE)));
-   print("\n Up/Down: choose   X: test   HOME: quit\n");
+   print("\n Up/Down: choose   X: test   HOME: quit\n\n Automatic fix in every game: %s\n Square: %s\n",installed?"INSTALLED":"not installed",installed?"remove it":"install it");
   }
   uint hit=pressed();
   if(n&&hit&PSP_CTRL_UP){sel=(sel+n-1)%n;draw=1;}
   if(n&&hit&PSP_CTRL_DOWN){sel=(sel+1)%n;draw=1;}
+  if(hit&PSP_CTRL_SQUARE&&(patched||installed)){
+   int ok=setPlugin(!installed);installed=pluginInstalled();draw=1;
+   note("Automatic fix: %s",!ok?"could not change it. Your plugin list has a copy, PLUGINS.BAK":installed?"installed. It starts with the next game or app":"removed");
+   sceKernelDelayThread(2500000);
+  }
   if(n&&hit&PSP_CTRL_CROSS){
    if(!sceWlanGetSwitchState())print("\n The WLAN switch is off.\n");
    else{check(slots[sel],names[sel]);draw=1;}

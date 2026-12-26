@@ -108,6 +108,20 @@ The driver copies the firmware from RAM to the chip each time Wi-Fi powers up, s
 changing that RAM and then switching WLAN off and on is enough. ARK's `kubridge`
 functions allow this from a normal app.
 
+## Step 5: make it automatic
+
+Starting a game reloads the kernel modules, which undoes the change. ARK starts
+plugins late in that process, after the Wi-Fi driver. The driver has its own thread
+that powers the chip at startup, so by then the original firmware is usually loaded.
+
+The driver registers one handler for the WLAN switch, at `0x29DC` in
+`sceWlan_Driver`. "Off" sets a 1.6 second timer and then powers the chip down. "On"
+powers it up and sends the firmware again. The plugin calls that handler with "off",
+waits for the chip to lose power, then calls it with "on". It does nothing more if
+the real switch is off or Wi-Fi is already connected.
+
+This passed in an emulator with Sony's driver code. It still needs a test on a PSP.
+
 ## Result
 
 With the patch on, the PSP-3000 connected to the iPhone hotspot.

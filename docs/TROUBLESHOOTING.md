@@ -45,8 +45,9 @@ Turn the WLAN switch off and on again. The chip only loads the changed firmware
 when it powers up.
 
 **It connects here, but not in a game**
-This is expected. Starting a game reloads the original firmware. See
-[Using the fix elsewhere](../README.md#using-the-fix-elsewhere).
+Starting a game reloads the original firmware. The [plugin](../README.md#the-plugin)
+applies the fix again at each launch. If it is installed, read
+`ms0:/SEPLUGINS/hotspot_fix.txt`.
 
 **It worked yesterday, but not today**
 The fix doesn't survive a restart. Run your custom firmware if it is temporary,
