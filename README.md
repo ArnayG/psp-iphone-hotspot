@@ -29,12 +29,10 @@ app turns it on until the PSP restarts.
 
 There are two parts:
 
-- **The app** connects and shows what went wrong. The fix is confirmed on hardware.
-- **The plugin** applies the fix automatically in every game. It is new and **has not
-  run on a real PSP yet**. Its compiled code passes a test in a MIPS emulator against
-  Sony's 6.61 driver and chip firmware.
-
-The v0.1 download has only the app. To try the plugin, build from source.
+- **The app** connects and shows what went wrong.
+- **The plugin** applies the fix automatically in every game. On the test PSP it
+  reported `On. Wi-Fi was restarted with the fix.`, and another homebrew app then
+  reached the iPhone over the hotspot. Retail games have not been tested yet.
 
 ## Use it
 
@@ -49,8 +47,7 @@ You need custom firmware with WPA2 support, such as ARK.
 4. Open **iPhone Hotspot Fix** on the PSP. When asked, slide the WLAN switch
    off, then on.
 5. Check that it says **iPhone hotspot fix: ON**, choose the hotspot, and press X.
-
-6. In a build from source, press **Square** to install the plugin. It starts with the
+6. Press **Square** to install the plugin. It starts with the
    next game or app, and you no longer need the WLAN switch. Press Square again to
    remove it.
 
