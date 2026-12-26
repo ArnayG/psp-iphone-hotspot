@@ -120,7 +120,7 @@ powers it up and sends the firmware again. The plugin calls that handler with "o
 waits for the chip to lose power, then calls it with "on". It does nothing more if
 the real switch is off or Wi-Fi is already connected.
 
-This passed in an emulator with Sony's driver code. It still needs a test on a PSP.
+This passed in an emulator with Sony's driver code. On a PSP-3000 it then reported that Wi-Fi was restarted with the fix, and another app joined the hotspot.
 
 ## Result
 
