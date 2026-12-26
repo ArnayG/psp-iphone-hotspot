@@ -5,3 +5,5 @@ PARAM.SFO
 EBOOT.PBP
 hotspot-fix.txt
 .DS_Store
+*.pcap
+__pycache__/

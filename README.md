@@ -10,6 +10,15 @@ The message blames the security settings. In the case studied here, the password
 and security type were fine: the iPhone rejected the PSP because of its Wi-Fi
 speeds.
 
+**The short version:** the iPhone requires 802.11g speeds, and the PSP only offers
+802.11b. The PSP's Wi-Fi chip can offer both, but Sony left that turned off. This
+app turns it on until the PSP restarts.
+
+- [Symptoms and fixes](docs/TROUBLESHOOTING.md): check that this is your problem,
+  and what to do if it doesn't work
+- [How the cause was found](docs/INVESTIGATION.md): what was ruled out, the Wi-Fi
+  capture and the firmware analysis
+
 ## Status
 
 | | |
