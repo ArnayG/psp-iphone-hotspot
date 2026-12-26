@@ -1,0 +1,7 @@
+*.o
+*.elf
+*.prx
+PARAM.SFO
+EBOOT.PBP
+hotspot-fix.txt
+.DS_Store

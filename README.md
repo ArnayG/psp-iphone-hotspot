@@ -1,0 +1,111 @@
+# PSP iPhone hotspot fix
+
+Lets a PSP-3000 join an iPhone Personal Hotspot that fails with:
+
+> A connection error has occurred. A connection to the access point could not be
+> established. Check the security settings for the network and try again.
+> (80410D09)
+
+The message blames the security settings. In the case studied here, the password
+and security type were fine: the iPhone rejected the PSP because of its Wi-Fi
+speeds.
+
+## Status
+
+| | |
+|---|---|
+| Tested | One PSP-3000, firmware 6.61, ARK-5, with an iPhone 18 Pro |
+| Not tested | Other PSP models, other iPhones, other custom firmware |
+| Lasts | Until the PSP restarts, or you start or quit a game or app |
+
+**This is a proof of concept.** It connects inside this app. It does not yet fix
+the connection for other games, because launching one reloads the original Wi-Fi
+firmware. That needs a plugin; see [Using the fix elsewhere](#using-the-fix-elsewhere).
+
+The hardware test used an earlier build with the same patch code. This public
+version has some unrelated features removed, and has not itself been run on a PSP.
+
+## Use it
+
+You need custom firmware with WPA2 support, such as ARK.
+
+1. Download the ZIP from [Releases](../../releases) and copy its `PSP` folder to
+   the root of the memory stick.
+2. On the iPhone, open **Settings > Personal Hotspot**. Turn on **Allow Others to
+   Join** and **Maximize Compatibility**, and stay on that screen.
+3. If you haven't yet, add the hotspot in the PSP's Network Settings with
+   **WPA-PSK (AES)**.
+4. Open **iPhone Hotspot Fix** on the PSP. When asked, slide the WLAN switch
+   off, then on.
+5. Check that it says **iPhone hotspot fix: ON**, choose the hotspot, and press X.
+
+Results are saved in `hotspot-fix.txt` next to the app. It contains no network
+names, addresses or passwords.
+
+## The cause
+
+A Wi-Fi capture showed the whole exchange. The PSP finds the hotspot and
+authenticates, then is refused when it tries to associate:
+
+```
+PSP    -> iPhone  association request   rates 1 2 5.5 11
+iPhone -> PSP     association response  status 18
+```
+
+Status 18 means the device does not support all the rates the network requires.
+The hotspot marked these as required: **1, 2, 5.5, 11, 6, 12 and 24 Mbps**. The
+last three are 802.11g rates, and the PSP asks to join as an 802.11b device. A
+WPA2 AES home network worked with the same PSP.
+
+The PSP-3000's Wi-Fi chip firmware (`sceWlanFirmVoyager_driver`) already contains
+an 802.11g association request. One flag decides whether to add the extended
+rates (6 to 54 Mbps), and the firmware sets that flag to 0 at startup.
+
+## The patch
+
+It changes one instruction, so the flag is always read as 1, then corrects the
+checksum of that firmware block. Offsets are from the module's `text_addr`:
+
+| Offset | Original | Patched | Meaning |
+|---|---|---|---|
+| `0x2090` | `0x780049E5` | `0x200149E5` | `ldrb r0, [r0]` becomes `movs r0, #1` |
+| `0x2274` | `0x77CDBB11` | `0xA627FFF2` | Block checksum |
+
+- The instruction is at `0xC00015EE` in the chip's own memory (ARM Thumb code).
+- The checksum is CRC-32 with polynomial `0x04C11DB7`, initial value 0, no
+  reflection and no final XOR, stored big-endian.
+- The driver copies the firmware from RAM to the chip when Wi-Fi powers up. That
+  is why the WLAN switch has to be turned off and on.
+
+The app checks the original values first and changes nothing if they differ. It
+writes only to RAM, never to flash, so a full restart undoes it.
+
+The `03g`, `04g`, `07g` and `09g` firmware files in the 6.61 update contain
+identical chip firmware. The `01g` and `02g` files were not examined.
+
+## Using the fix elsewhere
+
+A kernel plugin could apply the same two writes each time a game starts, before
+Wi-Fi powers up. `enableG()` in [`main.c`](main.c) has everything it needs. If the
+chip is already running, it has to be restarted afterwards. This has not been
+built or tested yet. Contributions and test reports are welcome.
+
+## Build
+
+With [PSPDEV](https://pspdev.github.io/) installed:
+
+```
+make
+```
+
+## Safety
+
+This changes how the PSP's radio firmware behaves, and it comes with no warranty.
+If Wi-Fi stops working, fully shut down the PSP and start it again.
+
+## Credits
+
+[ARK](https://github.com/PSP-Arkfive/ARK-5) provides WPA2 support and the memory
+functions used here, and [PSPDEV](https://github.com/pspdev) provides the SDK. No
+Sony code or firmware is included. This project is not affiliated with Sony or
+Apple.
